@@ -1,0 +1,16 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.7.0
+pyserial>=3.5
+numpy>=1.26.0
+pillow>=10.0.0
+opencv-python-headless>=4.9.0
+httpx>=0.27.0
+python-multipart>=0.0.9
+pytest>=8.0.0
+# Optional on Raspberry Pi (installed via scripts/install_pi.sh):
+# gpiozero>=2.0
+# RPi.GPIO>=0.7.1
+# onnxruntime>=1.17.0
+# vosk>=0.3.45
+# pyttsx3>=2.90

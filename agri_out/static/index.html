@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriproPlus · AgriAI Operations Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Persistent Top Command & Safety Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title">AgriproPlus <span class="brand-tag">AgriAI</span></div>
+          <div class="brand-sub mono" id="sys-health-line">Connecting to Main Station...</div>
+        </div>
+      </div>
+
+      <div class="node-pills" id="node-pills" aria-label="Field node connectivity">
+        <span class="pill offline" id="pill-sub1"><span class="status-dot"></span>Sub1 · Paddy</span>
+        <span class="pill offline" id="pill-sub2"><span class="status-dot"></span>Sub2 · Maize</span>
+        <span class="pill offline" id="pill-sub3"><span class="status-dot"></span>Sub3 · Tomato</span>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn btn-mode" id="btn-mode-toggle" title="Toggle Manual or Auto Mode">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20v-6M6 20V10M18 20V4"/></svg>
+          <span>MODE:</span> <strong id="mode-label">MANUAL</strong>
+        </button>
+        <button class="btn btn-estop" id="btn-estop">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          <span>E-STOP</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Safe State / Emergency Banner -->
+    <div class="safety-banner hidden" id="safety-banner" role="alert"></div>
+
+    <!-- Adaptive Workspace: Left Sidebar (>=780px) + Content -->
+    <div class="workspace">
+      <nav class="tab-nav" aria-label="Primary sections">
+        <div class="nav-group">
+          <button class="nav-btn active" data-tab="overview">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+            <span class="nav-lbl">Field &amp; Sensors</span>
+          </button>
+          <button class="nav-btn" data-tab="tanks">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>
+            <span class="nav-lbl">9 Tanks</span>
+          </button>
+          <button class="nav-btn" data-tab="control">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="nav-lbl">Canals &amp; Control</span>
+          </button>
+          <button class="nav-btn" data-tab="vision">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            <span class="nav-lbl">AI Vision</span>
+          </button>
+          <button class="nav-btn" data-tab="voice">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            <span class="nav-lbl">Voice &amp; GSM</span>
+          </button>
+          <button class="nav-btn" data-tab="sim">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg>
+            <span class="nav-lbl">Market &amp; Sim</span>
+          </button>
+        </div>
+
+        <div class="rail-footer">
+          <div class="rail-beacon">
+            <span class="beacon-pulse"></span>
+            <div>
+              <div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;">UDP Beacon Active</div>
+              <div class="mono" id="rail-lan-url" style="font-size:11px;color:var(--cyan);">127.0.0.1:8000</div>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Main Scrollable Viewport -->
+      <main class="content-area">
+        <!-- TAB 1: FIELD & SENSORS -->
+        <section class="tab-panel active" id="tab-overview">
+          <div class="env-strip" id="env-strip">
+            <div class="env-chip">
+              <div class="chip-top">
+                <svg class="chip-ico amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+                <span class="label">Air Temp</span>
+              </div>
+              <strong class="mono" id="env-temp">-- °C</strong>
+            </div>
+            <div class="env-chip">
+              <div class="chip-top">
+                <svg class="chip-ico cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>
+                <span class="label">Humidity</span>
+              </div>
+              <strong class="mono" id="env-hum">-- %</strong>
+            </div>
+            <div class="env-chip">
+              <div class="chip-top">
+                <svg class="chip-ico cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>
+                <span class="label">Canal Flow</span>
+              </div>
+              <strong class="mono" id="env-flow">0.0 L/m</strong>
+            </div>
+            <div class="env-chip">
+              <div class="chip-top">
+                <svg class="chip-ico green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+                <span class="label">Recycled</span>
+              </div>
+              <strong class="mono" id="env-recycled">0.0 L</strong>
+            </div>
+            <div class="env-chip">
+              <div class="chip-top">
+                <svg class="chip-ico cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>
+                <span class="label">Weather</span>
+              </div>
+              <strong class="mono" id="env-rain">Clear</strong>
+            </div>
+            <div class="env-chip">
+              <div class="chip-top">
+                <svg class="chip-ico amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                <span class="label">Solar · Batt</span>
+              </div>
+              <strong class="mono" id="env-solar">--V · --%</strong>
+            </div>
+            <div class="env-chip">
+              <div class="chip-top">
+                <svg class="chip-ico green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" x2="12.01" y1="20" y2="20"/></svg>
+                <span class="label">LAN Host</span>
+              </div>
+              <strong class="mono" id="env-lan" style="font-size:11.5px;">--</strong>
+            </div>
+          </div>
+
+          <div class="station-grid" id="station-grid"></div>
+
+          <div class="two-col wide-left">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Soil Moisture Streaming Trend</h3>
+                  <div class="muted">Real-time 3-zone capacitive moisture &amp; threshold envelope</div>
+                </div>
+                <div class="btn-group">
+                  <button class="btn btn-sm btn-ghost" id="btn-chart-pause">Pause Stream</button>
+                  <span class="badge live">Live 0.5 Hz</span>
+                </div>
+              </div>
+              <canvas id="moisture-chart" height="170" aria-label="Soil moisture chart across Paddy, Maize, and Tomato stations"></canvas>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Active Alerts &amp; Safety Feed</h3>
+                  <div class="muted">Threshold &amp; node supervision</div>
+                </div>
+                <button class="btn btn-sm btn-ghost" id="btn-ack-all">Acknowledge All</button>
+              </div>
+              <div class="alert-list" id="alert-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: 9-TANK ARRAY -->
+        <section class="tab-panel" id="tab-tanks">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Nine-Tank Intelligent Reservoir &amp; Treatment Matrix</h3>
+                <p class="muted">Tanks 1–2: Primary &amp; Recycled Water · Tanks 3–5: N/P/K Nutrition · Tanks 6–9: Safety LED / Coloured-Water Simulation Only</p>
+              </div>
+              <div id="tanks-summary" class="btn-group">
+                <span class="badge sim">Simulated Sensors</span>
+              </div>
+            </div>
+            <div class="tanks-row" id="tanks-row"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: CANALS & CONTROL -->
+        <section class="tab-panel" id="tab-control">
+          <div class="two-col wide-left">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Field Digital Twin &amp; Drainage Schematic</h3>
+                  <div class="muted">Tap Servo 1 / Servo 2 valves directly on map or toggle controls</div>
+                </div>
+                <span class="badge live">Interactive Map</span>
+              </div>
+
+              <svg id="field-svg" viewBox="0 0 720 390" class="field-svg" role="img" aria-label="AgriproPlus Field Schematic">
+                <defs>
+                  <linearGradient id="bgGridGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#0b131e" />
+                    <stop offset="100%" stop-color="#0f1722" />
+                  </linearGradient>
+                  <linearGradient id="canalGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#082f49" />
+                    <stop offset="100%" stop-color="#0c4a6e" />
+                  </linearGradient>
+                  <linearGradient id="paddyGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="rgba(16, 185, 129, 0.16)" />
+                    <stop offset="100%" stop-color="rgba(6, 78, 59, 0.22)" />
+                  </linearGradient>
+                  <linearGradient id="maizeGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="rgba(251, 191, 36, 0.14)" />
+                    <stop offset="100%" stop-color="rgba(120, 53, 15, 0.18)" />
+                  </linearGradient>
+                  <linearGradient id="tomatoGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="rgba(251, 113, 133, 0.15)" />
+                    <stop offset="100%" stop-color="rgba(136, 19, 55, 0.20)" />
+                  </linearGradient>
+                </defs>
+
+                <rect x="8" y="8" width="704" height="374" rx="16" fill="url(#bgGridGrad)" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+
+                <!-- Sub 1 Paddy -->
+                <rect x="28" y="28" width="190" height="250" rx="12" fill="url(#paddyGrad)" stroke="#34d399" stroke-opacity="0.45"/>
+                <text x="123" y="54" text-anchor="middle" fill="#ecfdf5" font-size="14" font-weight="800">SUB 1 · PADDY</text>
+                <text x="123" y="72" text-anchor="middle" fill="#94a3b8" font-size="10.5">ESP32 · GPIO 34 Soil · Servo 1</text>
+                <text x="123" y="122" text-anchor="middle" fill="#34d399" font-size="28" font-weight="800" class="mono" id="svg-s1-moist">--%</text>
+                <text x="123" y="150" text-anchor="middle" fill="#38bdf8" font-size="12.5" font-weight="600" id="svg-s1-wl">Water: -- cm</text>
+                <text x="123" y="172" text-anchor="middle" fill="#fbbf24" font-size="11.5" font-weight="600" id="svg-s1-ph">pH: --</text>
+
+                <!-- Canal 1 -->
+                <rect x="230" y="28" width="32" height="260" rx="8" fill="url(#canalGrad)" stroke="#38bdf8" stroke-opacity="0.5"/>
+                <line x1="246" y1="36" x2="246" y2="262" class="flow-line-v" id="svg-flow-c1"/>
+                <circle cx="246" cy="70" r="5.5" class="flow-led" id="svg-led-c1-0"/>
+                <circle cx="246" cy="145" r="5.5" class="flow-led" id="svg-led-c1-1"/>
+                <circle cx="246" cy="220" r="5.5" class="flow-led" id="svg-led-c1-2"/>
+                <text x="246" y="182" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="700" transform="rotate(-90 246 182)">CANAL 1</text>
+                <!-- Servo 1 Gate -->
+                <g class="svg-clickable" id="svg-gate-1" role="button" tabindex="0" aria-label="Toggle Canal 1 Servo Gate">
+                  <rect x="207" y="268" width="78" height="32" rx="8" fill="#ea580c" stroke="rgba(255,255,255,0.22)" id="svg-s1-gate-box"/>
+                  <text x="246" y="288" text-anchor="middle" fill="#09090b" font-size="10.5" font-weight="800" id="svg-s1-gate-txt">S1: CLOSED</text>
+                </g>
+
+                <!-- Sub 2 Maize -->
+                <rect x="274" y="28" width="172" height="145" rx="12" fill="url(#maizeGrad)" stroke="#fbbf24" stroke-opacity="0.45"/>
+                <text x="360" y="54" text-anchor="middle" fill="#fffbeb" font-size="14" font-weight="800">SUB 2 · MAIZE</text>
+                <text x="360" y="72" text-anchor="middle" fill="#94a3b8" font-size="10.5">ESP8266-12E · DHT22 + A0</text>
+                <text x="360" y="114" text-anchor="middle" fill="#fbbf24" font-size="26" font-weight="800" class="mono" id="svg-s2-moist">--%</text>
+                <text x="360" y="140" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-weight="600" id="svg-s2-dht">-- °C / --%</text>
+
+                <!-- Main Station RPi 3B+ -->
+                <rect x="282" y="185" width="156" height="95" rx="12" fill="rgba(24, 34, 48, 0.9)" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5"/>
+                <text x="360" y="212" text-anchor="middle" fill="#f1f5f9" font-size="13.5" font-weight="800">MAIN STATION</text>
+                <text x="360" y="232" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="600">Raspberry Pi 3B+</text>
+                <text x="360" y="252" text-anchor="middle" fill="#94a3b8" font-size="10.5">WS2812B SPI · ISD1820 · GSM</text>
+
+                <!-- Canal 2 -->
+                <rect x="458" y="28" width="32" height="260" rx="8" fill="url(#canalGrad)" stroke="#38bdf8" stroke-opacity="0.5"/>
+                <line x1="474" y1="36" x2="474" y2="262" class="flow-line-v" id="svg-flow-c2"/>
+                <circle cx="474" cy="70" r="5.5" class="flow-led" id="svg-led-c2-0"/>
+                <circle cx="474" cy="145" r="5.5" class="flow-led" id="svg-led-c2-1"/>
+                <circle cx="474" cy="220" r="5.5" class="flow-led" id="svg-led-c2-2"/>
+                <text x="474" y="182" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="700" transform="rotate(-90 474 182)">CANAL 2</text>
+                <!-- Servo 2 Gate -->
+                <g class="svg-clickable" id="svg-gate-2" role="button" tabindex="0" aria-label="Toggle Canal 2 Servo Gate">
+                  <rect x="435" y="268" width="78" height="32" rx="8" fill="#ea580c" stroke="rgba(255,255,255,0.22)" id="svg-s2-gate-box"/>
+                  <text x="474" y="288" text-anchor="middle" fill="#09090b" font-size="10.5" font-weight="800" id="svg-s2-gate-txt">S2: CLOSED</text>
+                </g>
+
+                <!-- Sub 3 Tomato -->
+                <rect x="502" y="28" width="190" height="250" rx="12" fill="url(#tomatoGrad)" stroke="#fb7185" stroke-opacity="0.45"/>
+                <text x="597" y="54" text-anchor="middle" fill="#fff1f2" font-size="14" font-weight="800">SUB 3 · TOMATO</text>
+                <text x="597" y="72" text-anchor="middle" fill="#94a3b8" font-size="10.5">ESP32-CAM · OV2640 · Servo 2</text>
+                <text x="597" y="122" text-anchor="middle" fill="#fb7185" font-size="28" font-weight="800" class="mono" id="svg-s3-moist">--%</text>
+                <text x="597" y="150" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600" id="svg-s3-cam">CAM: Ready</text>
+
+                <!-- Common Bottom Canal -->
+                <rect x="28" y="312" width="664" height="48" rx="10" fill="url(#canalGrad)" stroke="#38bdf8" stroke-width="1.5"/>
+                <line x1="42" y1="348" x2="678" y2="348" class="flow-line-h" id="svg-flow-common"/>
+                <circle cx="150" cy="348" r="5" class="flow-led" id="svg-led-cm-0"/>
+                <circle cx="360" cy="348" r="5" class="flow-led" id="svg-led-cm-1"/>
+                <circle cx="570" cy="348" r="5" class="flow-led" id="svg-led-cm-2"/>
+                <text x="360" y="334" text-anchor="middle" fill="#e0f2fe" font-size="12.5" font-weight="700" id="svg-common-canal">
+                  COMMON DRAINAGE CANAL · Flow: 0.0 L/min → Recycle Pump → Tank 2
+                </text>
+              </svg>
+
+              <div class="led-strip-panel" id="led-strip-panel">
+                <div class="led-strip-head">
+                  <div>
+                    <strong>Scalable LED Water-Flow Strip Visualizer</strong>
+                    <div class="muted" id="led-strip-meta">60 addressable LEDs · SPI MOSI (GPIO 10) + GPIO chaser pins</div>
+                  </div>
+                  <select id="led-count-select" class="select-input select-compact" aria-label="Flow simulator LED strip count">
+                    <option value="30">30 LEDs</option>
+                    <option value="60" selected>60 LEDs</option>
+                    <option value="120">120 LEDs</option>
+                    <option value="150">150 LEDs</option>
+                  </select>
+                </div>
+                <div class="led-strip-dots" id="led-strip-dots" aria-label="Virtual LED strip preview"></div>
+                <div class="led-seg-legend">
+                  <span>Canal 1 · Paddy</span>
+                  <span>Canal 2 · Tomato</span>
+                  <span>Common Canal · Recycle</span>
+                  <span>Irrigation Supply</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card control-stack">
+              <div class="card-head">
+                <h3>Actuator &amp; Dry-Flow Deck</h3>
+                <span class="badge sim">Real GPIO / Servo</span>
+              </div>
+
+              <div class="control-row">
+                <div>
+                  <strong>Canal 1 Gate (Servo 1 · Paddy)</strong>
+                  <div class="muted" id="ctrl-s1-status">State: Closed (0°)</div>
+                </div>
+                <div class="btn-group">
+                  <button class="btn btn-primary" data-servo="servo_1" data-action="open">Open 90°</button>
+                  <button class="btn btn-ghost" data-servo="servo_1" data-action="close">Close 0°</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div>
+                  <strong>Canal 2 Gate (Servo 2 · Tomato)</strong>
+                  <div class="muted" id="ctrl-s2-status">State: Closed (0°)</div>
+                </div>
+                <div class="btn-group">
+                  <button class="btn btn-primary" data-servo="servo_2" data-action="open">Open 90°</button>
+                  <button class="btn btn-ghost" data-servo="servo_2" data-action="close">Close 0°</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div>
+                  <strong>Main Irrigation Pump (Tank 1)</strong>
+                  <div class="muted" id="ctrl-irr-status">OFF · Dry-run protected</div>
+                </div>
+                <button class="btn btn-toggle" id="btn-irr-pump">Turn ON</button>
+              </div>
+
+              <div class="control-row">
+                <div>
+                  <strong>Recycle Pump (Canal → Tank 2)</strong>
+                  <div class="muted" id="ctrl-rec-status">OFF</div>
+                </div>
+                <button class="btn btn-toggle" id="btn-rec-pump">Turn ON</button>
+              </div>
+
+              <div class="control-row control-row-highlight">
+                <div>
+                  <strong>Dry-Mode LED Water Flow Simulator</strong>
+                  <div class="muted" id="ctrl-flow-led-status">Idle · Runs chasers &amp; WS2812B strips with zero water</div>
+                </div>
+                <button class="btn btn-toggle" id="btn-flow-demo">Start Dry Demo</button>
+              </div>
+
+              <h4 class="subhead">Actuator Activity Timeline</h4>
+              <div class="mini-log" id="actuator-log"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: AI VISION -->
+        <section class="tab-panel" id="tab-vision">
+          <div class="two-col wide-left">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>AI Botanical Diagnostics (Sub 3 ESP32-CAM)</h3>
+                  <div class="muted">CIE L*a*b* + HSV + Laplacian texture scoring &amp; optional ONNX</div>
+                </div>
+                <span class="badge live">opencv_botanical_v2</span>
+              </div>
+
+              <div class="vision-actions">
+                <button class="btn btn-primary" id="btn-capture-analyze">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span>Capture / Analyze Latest</span>
+                </button>
+                <label class="btn btn-ghost file-btn">
+                  Upload Leaf Photo
+                  <input type="file" id="vision-file-input" accept="image/*" hidden />
+                </label>
+                <label class="switch-label">
+                  <input type="checkbox" id="vision-auto-chk" />
+                  <span>Auto-Scan (10s)</span>
+                </label>
+              </div>
+
+              <div class="demo-chips">
+                <span class="muted">Test Samples:</span>
+                <button class="btn btn-sm btn-ghost" data-demo="healthy">Healthy</button>
+                <button class="btn btn-sm btn-ghost" data-demo="pest">Pest Bites</button>
+                <button class="btn btn-sm btn-ghost" data-demo="disease">Leaf Blight</button>
+                <button class="btn btn-sm btn-ghost" data-demo="mildew">Mildew</button>
+                <button class="btn btn-sm btn-ghost" data-demo="weed">Weed Patch</button>
+              </div>
+
+              <div class="vision-result" id="vision-result">
+                <div class="empty-state">
+                  Run a live capture or tap a synthetic leaf sample above to inspect canopy segmentation, health score (0–100), and treatment tank advisories.
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Live ESP32-CAM Feed &amp; History</h3>
+                <button class="btn btn-sm btn-ghost" id="btn-cam-refresh">Refresh Feed</button>
+              </div>
+              <div class="cam-live-wrap" id="cam-live-wrap">
+                <img id="cam-live-img" src="/captures/latest_sub3.jpg" alt="Live ESP32-CAM Stream" onerror="this.style.display='none'; document.getElementById('cam-live-empty').style.display='block';" onload="this.style.display='block'; document.getElementById('cam-live-empty').style.display='none';" />
+                <div class="muted cam-empty" id="cam-live-empty">Waiting for Sub 3 ESP32-CAM snapshot (or test a sample).</div>
+              </div>
+              <h4 class="subhead">Recent Observations</h4>
+              <div class="vision-gallery" id="vision-gallery"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: VOICE & GSM -->
+        <section class="tab-panel" id="tab-voice">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Voice Assistant &amp; ISD1820 Module</h3>
+                  <div class="muted">Offline telemetry Q&amp;A + hardware speaker alerts</div>
+                </div>
+                <select id="voice-lang" class="select-input select-compact" aria-label="Voice response language">
+                  <option value="en">English</option>
+                  <option value="hi">Hindi (हिन्दी)</option>
+                  <option value="kn">Kannada (ಕನ್ನಡ)</option>
+                </select>
+              </div>
+
+              <div class="isd-box">
+                <div>
+                  <strong>ISD1820 Voice Board (GPIO 17 / 22)</strong>
+                  <div class="muted" id="isd-status">Plays pre-recorded 10s alert clip on critical warnings</div>
+                </div>
+                <div class="btn-group">
+                  <button class="btn btn-primary" id="btn-isd-play">Play Alert</button>
+                  <button class="btn btn-ghost" id="btn-isd-rec">Record 5s</button>
+                </div>
+              </div>
+
+              <div class="voice-input-row">
+                <input type="text" id="voice-query-input" class="text-input" aria-label="Voice or text farm query" placeholder="Ask e.g. What is the current soil moisture?" />
+                <button class="btn btn-ghost" id="btn-voice-mic" aria-label="Speak query using microphone">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                  <span>Mic</span>
+                </button>
+                <button class="btn btn-primary" id="btn-voice-ask">Ask</button>
+              </div>
+
+              <div class="quick-queries">
+                <button class="btn btn-sm btn-ghost voice-chip">What is the current soil moisture?</button>
+                <button class="btn btn-sm btn-ghost voice-chip">What is the water tank level?</button>
+                <button class="btn btn-sm btn-ghost voice-chip">Is the recycle pump operating?</button>
+                <button class="btn btn-sm btn-ghost voice-chip">What is the current temperature?</button>
+                <button class="btn btn-sm btn-ghost voice-chip">What is the current soil pH?</button>
+                <button class="btn btn-sm btn-ghost voice-chip">Are there any active alerts?</button>
+              </div>
+
+              <div class="voice-reply" id="voice-reply" role="status">Tap a quick command or speak to query live farm telemetry.</div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>GSM SMS Dispatch Console</h3>
+                  <div class="muted">SIM800L / SIM7600 AT-command engine</div>
+                </div>
+                <button class="btn btn-sm btn-ghost" id="btn-gsm-probe">Probe Modem</button>
+              </div>
+              <div class="gsm-form">
+                <input type="text" id="gsm-phone-input" class="text-input" aria-label="Farmer GSM alert phone number" placeholder="+919876543210" />
+                <label class="switch-label">
+                  <input type="checkbox" id="gsm-enable-chk" />
+                  <span>Hardware Modem</span>
+                </label>
+                <button class="btn btn-ghost" id="btn-gsm-save">Save</button>
+                <button class="btn btn-primary" id="btn-gsm-test">Send Test SMS</button>
+              </div>
+              <div class="muted" id="gsm-status-line" style="margin-bottom:8px;">Modem idle</div>
+              <div class="sms-log" id="sms-log"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: MARKET & SIMULATOR -->
+        <section class="tab-panel" id="tab-sim">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Missing-Sensor Simulator Lab</h3>
+                  <div class="muted">Water Level · Soil pH · NPK · 9-Tank Array</div>
+                </div>
+                <a class="btn btn-sm btn-primary" href="/api/export/csv" download="agriproplus_field_report.csv">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                  <span>Export CSV</span>
+                </a>
+              </div>
+              <div class="preset-grid">
+                <button class="btn btn-sm btn-ghost" data-preset="normal">Normal Farm</button>
+                <button class="btn btn-sm btn-ghost" data-preset="paddy_flood">Paddy Flood + Rain</button>
+                <button class="btn btn-sm btn-ghost" data-preset="drought">Drought &amp; Heat</button>
+                <button class="btn btn-sm btn-ghost" data-preset="soil_imbalance">Acidic Soil &amp; Low NPK</button>
+                <button class="btn btn-sm btn-ghost" data-preset="tank1_empty">Tank 1 Empty (Dry-Run)</button>
+              </div>
+
+              <div class="sim-sliders">
+                <div class="slider-row">
+                  <label for="sim-wl">Paddy Water Level (cm): <strong class="mono" id="sim-wl-val">5.8</strong></label>
+                  <input type="range" id="sim-wl" min="0" max="16" step="0.5" value="5.8" />
+                </div>
+                <div class="slider-row">
+                  <label for="sim-ph">Paddy Soil pH: <strong class="mono" id="sim-ph-val">6.4</strong></label>
+                  <input type="range" id="sim-ph" min="4.0" max="9.0" step="0.1" value="6.4" />
+                </div>
+                <div class="slider-row">
+                  <label for="sim-n">Paddy Nitrogen N (mg/kg): <strong class="mono" id="sim-n-val">54</strong></label>
+                  <input type="range" id="sim-n" min="10" max="100" step="1" value="54" />
+                </div>
+                <div class="slider-row">
+                  <label for="sim-t1">Main Water Tank 1 (%): <strong class="mono" id="sim-t1-val">82</strong></label>
+                  <input type="range" id="sim-t1" min="0" max="100" step="1" value="82" />
+                </div>
+                <div class="slider-row">
+                  <label class="switch-label">
+                    <input type="checkbox" id="sim-rain-chk" />
+                    <span>Simulate Rain Condition</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Mandi Market Profit Comparator</h3>
+                  <div class="muted">Sorted by highest net return after transport &amp; fees</div>
+                </div>
+                <select id="market-crop" class="select-input select-compact" aria-label="Select crop for market comparison">
+                  <option value="Paddy">Paddy</option>
+                  <option value="Maize">Maize</option>
+                  <option value="Tomato">Tomato</option>
+                </select>
+              </div>
+              <div class="slider-row" style="margin-bottom:8px;">
+                <label for="market-qty">Harvest Quantity: <strong class="mono" id="market-qty-val">10</strong> quintals</label>
+                <input type="range" id="market-qty" min="1" max="100" step="1" value="10" />
+              </div>
+              <div id="market-table-wrap"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Stack (Replaces prototype browser alerts) -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Safety Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card">
+      <h3 id="confirm-title">Confirm Operation</h3>
+      <p id="confirm-msg" class="muted" style="font-size:13px;line-height:1.5;margin-top:8px;"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="confirm-cancel">Cancel</button>
+        <button class="btn btn-primary" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

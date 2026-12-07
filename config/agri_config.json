@@ -1,0 +1,177 @@
+{
+  "project": {
+    "name": "AgriproPlus",
+    "system": "AgriAI",
+    "version": "1.0.0",
+    "hardware_profile": "rpi_3b_plus_prototype"
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "db_path": "data/agriproplus.db",
+    "captures_dir": "data/captures",
+    "udp_beacon": {
+      "enabled": true,
+      "port": 9999,
+      "interval_sec": 2.0
+    }
+  },
+  "mode": {
+    "hardware_mode": "simulation",
+    "operating_mode": "manual",
+    "node_stale_timeout_sec": 25,
+    "auto_loop_interval_sec": 2.0
+  },
+  "simulation": {
+    "enabled_for_missing_sensors": true,
+    "simulated_sensors": ["water_level", "ph", "npk", "tanks", "flow", "rain", "light", "air_quality"],
+    "auto_drift": true
+  },
+  "stations": {
+    "sub1": {
+      "id": "sub1",
+      "name": "Sub Station 1",
+      "controller": "ESP32",
+      "crop": "Paddy",
+      "canal": "canal_1",
+      "servo_id": "servo_1",
+      "ip": "",
+      "command_port": 80,
+      "real_sensors": ["soil_moisture"],
+      "simulated_sensors": ["water_level", "ph", "npk"],
+      "thresholds": {
+        "soil_moisture_min": 65.0,
+        "soil_moisture_max": 90.0,
+        "water_level_min_cm": 3.0,
+        "water_level_max_cm": 10.0,
+        "ph_min": 5.5,
+        "ph_max": 7.0,
+        "n_min": 40.0,
+        "p_min": 20.0,
+        "k_min": 35.0
+      }
+    },
+    "sub2": {
+      "id": "sub2",
+      "name": "Sub Station 2",
+      "controller": "ESP8266-12E",
+      "crop": "Maize",
+      "canal": null,
+      "servo_id": null,
+      "ip": "",
+      "command_port": 80,
+      "real_sensors": ["soil_moisture", "air_temp", "humidity"],
+      "simulated_sensors": ["npk"],
+      "thresholds": {
+        "soil_moisture_min": 45.0,
+        "soil_moisture_max": 75.0,
+        "air_temp_max": 38.0,
+        "n_min": 45.0,
+        "p_min": 25.0,
+        "k_min": 40.0
+      }
+    },
+    "sub3": {
+      "id": "sub3",
+      "name": "Sub Station 3",
+      "controller": "ESP32-CAM",
+      "crop": "Tomato",
+      "canal": "canal_2",
+      "servo_id": "servo_2",
+      "ip": "",
+      "command_port": 80,
+      "stream_url": "",
+      "snapshot_url": "",
+      "real_sensors": ["soil_moisture", "camera"],
+      "simulated_sensors": ["npk"],
+      "thresholds": {
+        "soil_moisture_min": 50.0,
+        "soil_moisture_max": 78.0,
+        "n_min": 40.0,
+        "p_min": 30.0,
+        "k_min": 45.0
+      }
+    }
+  },
+  "main_station": {
+    "controller": "Raspberry Pi 3B+",
+    "serial": {
+      "enabled": false,
+      "port": "/dev/ttyUSB0",
+      "baud": 115200
+    },
+    "isd1820": {
+      "enabled": true,
+      "playe_gpio": 17,
+      "playl_gpio": 27,
+      "rec_gpio": 22,
+      "pulse_ms": 150
+    },
+    "buzzer_gpio": 18,
+    "pumps": {
+      "irrigation_pump_gpio": 23,
+      "recycle_pump_gpio": 24,
+      "active_low_relay": true
+    },
+    "flow_leds": {
+      "enabled": true,
+      "step_interval_ms": 180,
+      "chase_trail_length": 3,
+      "canal_1_gpios": [5, 6, 13],
+      "canal_2_gpios": [19, 26, 12],
+      "common_canal_gpios": [16, 20, 21],
+      "irrigation_gpios": [25],
+      "ws2812": {
+        "enabled": true,
+        "driver": "spidev",
+        "spi_bus": 0,
+        "spi_device": 0,
+        "brightness": 0.45,
+        "total_leds": 60,
+        "segments": {
+          "canal_1": [0, 15],
+          "canal_2": [15, 30],
+          "common_canal": [30, 50],
+          "irrigation": [50, 60]
+        }
+      },
+      "shift_register_74hc595": {
+        "enabled": false,
+        "data_gpio": 7,
+        "clock_gpio": 8,
+        "latch_gpio": 9,
+        "num_leds": 24,
+        "segments": {
+          "canal_1": [0, 6],
+          "canal_2": [6, 12],
+          "common_canal": [12, 20],
+          "irrigation": [20, 24]
+        }
+      }
+    },
+    "gsm": {
+      "enabled": false,
+      "port": "/dev/ttyS0",
+      "baud": 9600,
+      "recipient_number": "+919876543210",
+      "cooldown_sec": 300
+    },
+    "ai": {
+      "model_path": "models/agri_classifier.onnx",
+      "camera_source": "sub3_esp32cam",
+      "usb_camera_index": 0,
+      "confidence_alert_threshold": 0.55
+    }
+  },
+  "tanks": [
+    {"id": 1, "name": "Main Water Tank", "category": "water", "color": "#38bdf8", "safety_sim": false},
+    {"id": 2, "name": "Recycle Water Tank", "category": "water", "color": "#2dd4bf", "safety_sim": false},
+    {"id": 3, "name": "Nitrogen Tank", "category": "nutrient", "color": "#4ade80", "safety_sim": false},
+    {"id": 4, "name": "Phosphorus Tank", "category": "nutrient", "color": "#a3e635", "safety_sim": false},
+    {"id": 5, "name": "Potassium Tank", "category": "nutrient", "color": "#facc15", "safety_sim": false},
+    {"id": 6, "name": "Herbicide Tank", "category": "treatment", "color": "#fb923c", "safety_sim": true},
+    {"id": 7, "name": "Insecticide Tank", "category": "treatment", "color": "#f87171", "safety_sim": true},
+    {"id": 8, "name": "Fungicide Tank", "category": "treatment", "color": "#c084fc", "safety_sim": true},
+    {"id": 9, "name": "pH-Treatment Tank", "category": "treatment", "color": "#f472b6", "safety_sim": true}
+  ]
+}
