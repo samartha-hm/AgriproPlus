@@ -747,23 +747,46 @@
     }
   });
 
+  let lastWsUpdateMs = Date.now();
+  let wsInstance = null;
+
   async function refreshState() {
-    const state = await api("/api/state");
-    renderState(state);
+    try {
+      const state = await api("/api/state");
+      lastWsUpdateMs = Date.now();
+      renderState(state);
+    } catch {}
   }
 
   function connectWebSocket() {
+    if (wsInstance && (wsInstance.readyState === WebSocket.OPEN || wsInstance.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const ws = new WebSocket(`${proto}://${location.host}/ws/telemetry`);
+    wsInstance = ws;
     ws.onmessage = (ev) => {
       try {
+        lastWsUpdateMs = Date.now();
         renderState(JSON.parse(ev.data));
       } catch {}
     };
+    ws.onerror = () => {
+      try { ws.close(); } catch {}
+    };
     ws.onclose = () => {
+      if (wsInstance === ws) wsInstance = null;
       setTimeout(connectWebSocket, 2500);
     };
   }
 
-  refreshState().then(connectWebSocket).catch(() => setTimeout(refreshState, 2000));
+  // Auto-heal watchdog: fallback HTTP poll + reconnect if socket drops or goes silent
+  setInterval(() => {
+    if (Date.now() - lastWsUpdateMs > 8000) {
+      refreshState();
+      connectWebSocket();
+    }
+  }, 5000);
+
+  refreshState().finally(connectWebSocket);
 })();

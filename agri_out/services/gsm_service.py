@@ -18,6 +18,7 @@ class GSMService:
         self.cfg = cfg
         self.db = db
         self._lock = threading.Lock()
+        self._serial_lock = threading.Lock()
         gsm_cfg = cfg.get("main_station", {}).get("gsm", {})
         self.enabled: bool = bool(gsm_cfg.get("enabled", False))
         self.port: str = str(gsm_cfg.get("port", "/dev/ttyS0"))
@@ -91,7 +92,7 @@ class GSMService:
         return self.get_status()
 
     def send_alert_sms(
-        self, alert_code: str, message: str, force: bool = False, recipient: str | None = None
+        self, alert_code: str, message: str, force: bool = False, recipient: str | None = None, background: bool = False
     ) -> dict[str, Any]:
         """Send an alert SMS (respecting cooldown unless force=True)."""
         now = time.time()
@@ -109,28 +110,34 @@ class GSMService:
             row_id = self.db.record_sms(target_num, alert_code, text, "simulated", "sim_gsm")
             return {"id": row_id, "sent": True, "status": "simulated", "recipient": target_num, "message": text}
 
-        try:
-            import serial  # type: ignore
+        def _send_hw() -> dict[str, Any]:
+            try:
+                import serial  # type: ignore
 
-            with serial.Serial(self.port, self.baud, timeout=3.0) as ser:
-                self._at_command(ser, "AT+CMGF=1", 0.3)
-                prompt = self._at_command(ser, f'AT+CMGS="{target_num}"', 0.4)
-                if ">" not in prompt and "ERROR" in prompt:
-                    raise IOError(f"Modem rejected CMGS: {prompt}")
-                ser.write(text.encode("ascii", errors="replace") + b"\x1a")
-                time.sleep(2.5)
-                final = ser.read(ser.in_waiting or 256).decode("ascii", errors="ignore")
-                if "ERROR" in final:
-                    raise IOError(f"SMS send failed: {final}")
+                with self._serial_lock, serial.Serial(self.port, self.baud, timeout=3.0) as ser:
+                    self._at_command(ser, "AT+CMGF=1", 0.3)
+                    prompt = self._at_command(ser, f'AT+CMGS="{target_num}"', 0.4)
+                    if ">" not in prompt and "ERROR" in prompt:
+                        raise IOError(f"Modem rejected CMGS: {prompt}")
+                    ser.write(text.encode("ascii", errors="replace") + b"\x1a")
+                    time.sleep(2.5)
+                    final = ser.read(ser.in_waiting or 256).decode("ascii", errors="ignore")
+                    if "ERROR" in final:
+                        raise IOError(f"SMS send failed: {final}")
 
-            row_id = self.db.record_sms(target_num, alert_code, text, "sent", "at_gsm")
-            return {"id": row_id, "sent": True, "status": "sent", "recipient": target_num, "message": text}
-        except Exception as exc:
-            logger.warning("GSM SMS hardware failed (%s); logging failure.", exc)
-            with self._lock:
-                self.modem_status["last_error"] = str(exc)
-            row_id = self.db.record_sms(target_num, alert_code, text, f"failed: {exc}", "at_gsm")
-            return {"id": row_id, "sent": False, "status": "failed", "error": str(exc), "recipient": target_num}
+                row_id = self.db.record_sms(target_num, alert_code, text, "sent", "at_gsm")
+                return {"id": row_id, "sent": True, "status": "sent", "recipient": target_num, "message": text}
+            except Exception as exc:
+                logger.warning("GSM SMS hardware failed (%s); logging failure.", exc)
+                with self._lock:
+                    self.modem_status["last_error"] = str(exc)
+                row_id = self.db.record_sms(target_num, alert_code, text, f"failed: {exc}", "at_gsm")
+                return {"id": row_id, "sent": False, "status": "failed", "error": str(exc), "recipient": target_num}
+
+        if background:
+            threading.Thread(target=_send_hw, daemon=True).start()
+            return {"sent": True, "status": "queued", "recipient": target_num, "message": text}
+        return _send_hw()
 
     def get_status(self) -> dict[str, Any]:
         with self._lock:

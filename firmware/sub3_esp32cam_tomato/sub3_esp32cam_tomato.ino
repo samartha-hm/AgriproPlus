@@ -28,6 +28,7 @@ String wifiPass = WIFI_PASSWORD;
 String serverHost = PI_SERVER_HOST;
 unsigned long lastTelemetryMs = 0;
 unsigned long lastSnapshotMs = 0;
+unsigned long lastWifiAttemptMs = 0;
 uint32_t seqCounter = 0;
 int servo2Angle = SERVO2_CLOSED_ANGLE;
 float lastSoilPct = 62.0f;
@@ -180,49 +181,62 @@ void handleStatus() {
   localServer.send(200, "application/json", resp);
 }
 
-void ensureWifi() {
-  if (WiFi.status() == WL_CONNECTED) return;
+void startUdpBeacon() {
+  if (WiFi.status() == WL_CONNECTED && !udpListening) {
+    udpBeacon.begin(AGRI_DISCOVERY_PORT);
+    udpListening = true;
+    udpBeacon.beginPacket(IPAddress(255, 255, 255, 255), AGRI_DISCOVERY_PORT);
+    udpBeacon.print("AGRI_WHO_IS_MAIN");
+    udpBeacon.endPacket();
+  }
+}
+
+void ensureWifi(bool waitAtBoot = false) {
+  if (WiFi.status() == WL_CONNECTED) {
+    startUdpBeacon();
+    return;
+  }
+  udpListening = false;
+  unsigned long now = millis();
+  if (!waitAtBoot && lastWifiAttemptMs != 0 && (now - lastWifiAttemptMs) < 15000UL) {
+    return;
+  }
+  lastWifiAttemptMs = now;
   WiFi.mode(WIFI_STA);
+  WiFi.persistent(false);
+  WiFi.setAutoReconnect(true);
   WiFi.setSleep(false);
   Serial.printf("[SUB3] Connecting to Wi-Fi '%s'...\n", wifiSsid.c_str());
   WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 6000) {
-    delay(250);
+
+  if (waitAtBoot) {
+    unsigned long start = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - start < 4000) {
+      delay(100);
+      yield();
+    }
   }
   if (WiFi.status() == WL_CONNECTED) {
-    if (!udpListening) {
-      udpBeacon.begin(AGRI_DISCOVERY_PORT);
-      udpListening = true;
-      udpBeacon.beginPacket(IPAddress(255, 255, 255, 255), AGRI_DISCOVERY_PORT);
-      udpBeacon.print("AGRI_WHO_IS_MAIN");
-      udpBeacon.endPacket();
-    }
+    startUdpBeacon();
     Serial.printf("[SUB3] Wi-Fi connected! ESP32-CAM IP: %s | Gateway: %s | Target Server: %s:%d\n",
                   WiFi.localIP().toString().c_str(),
                   WiFi.gatewayIP().toString().c_str(),
                   serverHost.c_str(),
                   PI_SERVER_PORT);
-  } else {
-    udpListening = false;
-    Serial.printf("[SUB3] Wi-Fi connection pending (status=%d)\n", (int)WiFi.status());
   }
 }
 
-void pollUdpDiscovery() {
+bool pollUdpDiscovery() {
   if (WiFi.status() != WL_CONNECTED) {
     udpListening = false;
-    return;
+    return false;
   }
-  if (!udpListening) {
-    udpBeacon.begin(AGRI_DISCOVERY_PORT);
-    udpListening = true;
-  }
+  startUdpBeacon();
   int pktSize = udpBeacon.parsePacket();
-  if (pktSize <= 0) return;
+  if (pktSize <= 0) return false;
   char buf[64];
   int len = udpBeacon.read(buf, sizeof(buf) - 1);
-  if (len <= 0) return;
+  if (len <= 0) return false;
   buf[len] = '\0';
   String msg(buf);
   msg.trim();
@@ -234,11 +248,13 @@ void pollUdpDiscovery() {
       Serial.printf("[SUB3] Auto-discovered Raspberry Pi Main Station -> %s\n", serverHost.c_str());
     }
   }
+  return true;
 }
 
 void setup() {
   Serial.begin(115200);
-  delay(300);
+  Serial.setTimeout(50);
+  delay(200);
   Serial.println("\n[SUB3] AgriproPlus Sub Station 3 (Tomato / ESP32-CAM) booting...");
 
   prefs.begin("agri", false);
@@ -267,7 +283,7 @@ void setup() {
 #endif
   setServo2Angle(SERVO2_CLOSED_ANGLE);
 
-  ensureWifi();
+  ensureWifi(true);
   localServer.on("/capture", HTTP_GET, handleCapture);
   localServer.on("/cmd", HTTP_POST, handleCmd);
   localServer.on("/set_server", HTTP_ANY, handleSetServer);
@@ -313,7 +329,8 @@ void sendTelemetry() {
     HTTPClient http;
     String url = String("http://") + serverHost + ":" + String(PI_SERVER_PORT) + "/api/nodes/telemetry";
     http.begin(url);
-    http.setTimeout(5000);
+    http.setConnectTimeout(1500);
+    http.setTimeout(1800);
     http.addHeader("Content-Type", "application/json");
     int code = http.POST((uint8_t*)payload, len);
     if (code == 200) {
@@ -334,12 +351,14 @@ void uploadCameraSnapshot() {
   HTTPClient http;
   String url = String("http://") + serverHost + ":" + String(PI_SERVER_PORT) + "/api/vision/upload/sub3";
   http.begin(url);
-  http.setTimeout(10000);
+  http.setConnectTimeout(1500);
+  http.setTimeout(3500);
   http.addHeader("Content-Type", "image/jpeg");
   int code = http.POST(fb->buf, fb->len);
   Serial.printf("[SUB3] Snapshot upload (%u bytes) -> HTTP %d\n", (unsigned int)fb->len, code);
   http.end();
   esp_camera_fb_return(fb);
+  yield();
 }
 
 void handleSerialCommands() {
@@ -362,7 +381,7 @@ void handleSerialCommands() {
       prefs.putString("pass", wifiPass);
       Serial.printf("[SUB3] Saved Wi-Fi -> '%s'. Reconnecting...\n", wifiSsid.c_str());
       WiFi.disconnect(true);
-      ensureWifi();
+      ensureWifi(true);
     }
   } else if (cmd == "RESET_CONFIG") {
     prefs.clear();
@@ -377,7 +396,7 @@ void handleSerialCommands() {
 
 void loop() {
   localServer.handleClient();
-  pollUdpDiscovery();
+  while (pollUdpDiscovery()) { yield(); }
   handleSerialCommands();
 
   if (millis() - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {

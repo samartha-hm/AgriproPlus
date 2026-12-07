@@ -37,12 +37,13 @@ SERVICE_FILE="/etc/systemd/system/agriproplus.service"
 sudo tee "$SERVICE_FILE" > /dev/null <<EOF
 [Unit]
 Description=AgriproPlus AgriAI Main Station
-After=network-online.target
+After=network.target
 
 [Service]
 User=$USER
 SupplementaryGroups=gpio spi dialout video audio
 WorkingDirectory=$PROJECT_DIR
+Environment=PYTHONUNBUFFERED=1
 Environment=AGRI_HARDWARE_MODE=auto
 ExecStart=$PROJECT_DIR/.venv/bin/python -m agri_out.main
 Restart=always

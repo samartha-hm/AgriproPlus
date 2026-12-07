@@ -209,16 +209,20 @@ class NodeRegistry:
             node_ip = self.nodes[station_id].get("ip", "")
             cmd_port = int(self.nodes[station_id].get("command_port", 80))
 
-        # Best-effort direct push if the node has a valid LAN IP (never fails local execution)
+        # Best-effort non-blocking direct push so HTTP timeouts never hang automation
         pushed = False
-        if node_ip and node_ip not in ("0.0.0.0", "127.0.0.1", "sim"):
-            try:
-                url = f"http://{node_ip}:{cmd_port}/cmd"
-                with httpx.Client(timeout=1.2) as client:
-                    resp = client.post(url, json={servo_id: action, "angle": resolved_angle})
-                    pushed = resp.status_code == 200
-            except Exception:
-                pushed = False
+        if node_ip and not node_ip.startswith("sim") and node_ip not in ("0.0.0.0", "127.0.0.1"):
+            pushed = True
+
+            def _async_push() -> None:
+                try:
+                    url = f"http://{node_ip}:{cmd_port}/cmd"
+                    with httpx.Client(timeout=0.8) as client:
+                        client.post(url, json={servo_id: action, "angle": resolved_angle})
+                except Exception:
+                    pass
+
+            threading.Thread(target=_async_push, daemon=True).start()
 
         return {"queued": True, "direct_pushed": pushed, "command": cmd, "state": resolved_state}
 

@@ -284,6 +284,7 @@ class AIVisionService:
         anno_path = self.captures_dir / anno_name
         cv2.imwrite(str(orig_path), img, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
         cv2.imwrite(str(anno_path), annotated, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+        self._prune_old_captures(max_files=60)
 
         details = {
             "green_pct": round(green_pct, 2),
@@ -330,6 +331,19 @@ class AIVisionService:
             "annotated_url": f"/captures/{anno_name}",
             "details": details,
         }
+
+    def _prune_old_captures(self, max_files: int = 60) -> None:
+        """Bound capture cache size on Raspberry Pi SD card without deleting latest_* snapshots."""
+        try:
+            dated = sorted(
+                (p for p in self.captures_dir.glob("*_*.jpg") if not p.name.startswith("latest_")),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
+            for old in dated[max_files:]:
+                old.unlink(missing_ok=True)
+        except Exception:
+            pass
 
     def _run_onnx_if_available(self, img_bgr: np.ndarray) -> dict[str, Any] | None:
         if self._onnx_session is None:

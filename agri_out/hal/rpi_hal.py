@@ -120,6 +120,7 @@ class RpiMainStationHAL(MainStationHAL):
         self._buzzer = False
         self._isd_play_count = 0
         self._isd_last_played: float | None = None
+        self._isd_busy = False
         self._lock = threading.Lock()
         self._flow_channels = {
             "canal_1": False,
@@ -209,11 +210,20 @@ class RpiMainStationHAL(MainStationHAL):
             return dict(self._pumps)
 
     def trigger_isd1820_play(self, mode: str = "edge") -> bool:
+        with self._lock:
+            if self._isd_busy:
+                return False
+            self._isd_busy = True
+
         def _pulse() -> None:
             pin = self._isd_playe if mode == "edge" else self._isd_playl
-            pin.on()
-            time.sleep(self._isd_pulse_sec if mode == "edge" else 2.5)
-            pin.off()
+            try:
+                pin.on()
+                time.sleep(self._isd_pulse_sec if mode == "edge" else 2.5)
+                pin.off()
+            finally:
+                with self._lock:
+                    self._isd_busy = False
 
         threading.Thread(target=_pulse, daemon=True).start()
         self._isd_play_count += 1
@@ -221,12 +231,20 @@ class RpiMainStationHAL(MainStationHAL):
         return True
 
     def trigger_isd1820_record(self, duration_sec: float = 5.0) -> bool:
+        with self._lock:
+            if self._isd_busy:
+                return False
+            self._isd_busy = True
         clipped = max(1.0, min(10.0, float(duration_sec)))
 
         def _rec() -> None:
-            self._isd_rec.on()
-            time.sleep(clipped)
-            self._isd_rec.off()
+            try:
+                self._isd_rec.on()
+                time.sleep(clipped)
+                self._isd_rec.off()
+            finally:
+                with self._lock:
+                    self._isd_busy = False
 
         threading.Thread(target=_rec, daemon=True).start()
         return True

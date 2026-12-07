@@ -180,7 +180,10 @@ class AutomationEngine:
         if play_isd and self.voice_service:
             self.voice_service.trigger_hardware_alert(message)
         if sms_notify and self.gsm_service:
-            self.gsm_service.send_alert_sms(code, message)
+            try:
+                self.gsm_service.send_alert_sms(code, message, background=True)
+            except TypeError:
+                self.gsm_service.send_alert_sms(code, message)
 
     def evaluate_step(self) -> dict[str, Any]:
         """Run one monitoring, physics, safety, and automation cycle."""

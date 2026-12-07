@@ -157,19 +157,22 @@ def create_app(cfg: dict[str, Any] | None = None) -> FastAPI:
         snap["network"] = beacon.status()
         return snap
 
-    state_cache: dict[str, Any] = {"latest": _enrich_snapshot(automation.evaluate_step())}
+    def _evaluate_enriched() -> dict[str, Any]:
+        return _enrich_snapshot(automation.evaluate_step())
+
+    state_cache: dict[str, Any] = {"latest": _evaluate_enriched()}
     ws_clients: set[WebSocket] = set()
 
     async def _automation_loop() -> None:
         interval = float(config.get("mode", {}).get("auto_loop_interval_sec", 2.0))
         while True:
             try:
-                snapshot = _enrich_snapshot(automation.evaluate_step())
+                snapshot = await asyncio.to_thread(_evaluate_enriched)
                 state_cache["latest"] = snapshot
                 dead = []
                 for ws in list(ws_clients):
                     try:
-                        await ws.send_json(snapshot)
+                        await asyncio.wait_for(ws.send_json(snapshot), timeout=1.5)
                     except Exception:
                         dead.append(ws)
                 for ws in dead:

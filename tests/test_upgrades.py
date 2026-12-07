@@ -137,3 +137,18 @@ def test_udp_beacon_packet_and_responder(tmp_path):
         assert data == b"AGRI_MAIN|8000"
     finally:
         beacon.stop()
+
+
+def test_captures_auto_prune_keeps_latest_snapshot(tmp_path):
+    cfg = _isolated_cfg(tmp_path)
+    db = AgriDatabase(cfg["server"]["db_path"])
+    vision = AIVisionService(cfg, db)
+    img_bytes = vision.generate_demo_leaf_image("healthy")
+    vision.save_latest_frame("sub3", img_bytes)
+    cap_dir = vision.captures_dir
+    for idx in range(70):
+        (cap_dir / f"sub3_{1000 + idx}_orig.jpg").write_bytes(b"jpg")
+    vision._prune_old_captures(max_files=60)
+    remaining = list(cap_dir.glob("sub3_*_orig.jpg"))
+    assert len(remaining) == 60
+    assert (cap_dir / "latest_sub3.jpg").exists()
